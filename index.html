@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POLYCODE | Creative Coding Studio</title>
+    <style>
+        :root {
+            --primary: #00f2ff;
+            --secondary: #bd00ff;
+            --glass: rgba(255, 255, 255, 0.04);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #050510;
+            color: #ffffff;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* КАНВАС НА ВЕСЬ САЙТ */
+        #bgCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            display: block;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            padding: 24px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(8px);
+        }
+
+        .logo {
+            font-size: 1.6rem;
+            font-weight: 800;
+            letter-spacing: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        nav a {
+            color: rgba(255, 255, 255, 0.7);
+            text-decoration: none;
+            margin-left: 32px;
+            font-size: 0.95rem;
+            transition: color 0.3s;
+        }
+
+        nav a:hover { color: var(--primary); }
+
+        .hero {
+            min-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 60px 0;
+        }
+
+        .hero h1 {
+            font-size: clamp(2.5rem, 6vw, 5rem);
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 24px;
+            max-width: 900px;
+        }
+
+        .hero h1 span {
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            font-size: 1.25rem;
+            color: rgba(255, 255, 255, 0.75);
+            max-width: 650px;
+            margin-bottom: 40px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 16px 36px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            color: #000;
+            font-weight: 700;
+            text-decoration: none;
+            border-radius: 8px;
+            transition: transform 0.3s, box-shadow 0.3s;
+            font-size: 1rem;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 40px rgba(0, 242, 255, 0.4);
+        }
+
+        .services { padding: 100px 0; }
+
+        .section-title {
+            font-size: 2.5rem;
+            margin-bottom: 48px;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 32px;
+        }
+
+        .card {
+            background: var(--glass);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 36px;
+            transition: transform 0.4s, border-color 0.4s;
+        }
+
+        .card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(0, 242, 255, 0.4);
+        }
+
+        .card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 16px;
+            color: var(--primary);
+        }
+
+        .card p {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+        }
+
+        .tech-tag {
+            display: inline-block;
+            padding: 6px 14px;
+            background: rgba(0, 242, 255, 0.1);
+            color: var(--primary);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .about {
+            padding: 100px 0;
+            text-align: center;
+        }
+
+        .about p {
+            max-width: 750px;
+            color: rgba(255, 255, 255, 0.75);
+            font-size: 1.1rem;
+            margin: 0 auto 24px auto;
+        }
+
+        footer {
+            padding: 40px 0;
+            text-align: center;
+            border-top: 1px solid var(--glass-border);
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 2.5rem; }
+            nav { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Канвас для WebGL шейдера -->
+    <canvas id="bgCanvas"></canvas>
+
+    <div class="container">
+        <header>
+            <div class="logo">POLYCODE</div>
+            <nav>
+                <a href="#services">Услуги</a>
+                <a href="#about">Технологии</a>
+                <a href="#contact">Контакты</a>
+            </nav>
+        </header>
+
+        <section class="hero">
+            <h1>Искусство кода и <span>математика дизайна</span></h1>
+            <p>Мы создаем выразительные веб-интерфейсы и интерактивные инсталляции, используя фрагментные шейдеры, процедурную генерацию и creative coding.</p>
+            <a href="#contact" class="btn">Запустить проект</a>
+        </section>
+
+        <section id="services" class="services">
+            <h2 class="section-title">Наши компетенции</h2>
+            <div class="grid">
+                <div class="card">
+                    <h3>Фрагментные шейдеры</h3>
+                    <p>Высокопроизводительная графика прямо в браузере. Кастомные GLSL-шейдеры для эффектов огня, глитча и искажений.</p>
+                    <span class="tech-tag">GLSL / WebGL</span>
+                </div>
+                <div class="card">
+                    <h3>Процедурная генерация</h3>
+                    <p>Нормализованные координаты, `sin`, `cos`, `fract` и `smoothstep` для создания бесконечных паттернов.</p>
+                    <span class="tech-tag">p5.js / Processing</span>
+                </div>
+                <div class="card">
+                    <h3>Интерактивный UI</h3>
+                    <p>Связываем uniform-переменные (`u_mouse`, `u_time`) с действиями пользователя.</p>
+                    <span class="tech-tag">Three.js / Canvas API</span>
+                </div>
+            </div>
+        </section>
+
+        <section id="about" class="about">
+            <h2 class="section-title">Под капотом этого сайта</h2>
+            <p>Фон этой страницы — это код, выполняющийся на вашем GPU в реальном времени. Прокрутите страницу — шейдер остаётся на месте, а контент движется поверх него. <strong>Двигайте мышью в любом месте экрана</strong>, чтобы увидеть интерактивное свечение.</p>
+        </section>
+
+        <footer id="contact">
+            <p>© 2026 POLYCODE Studio. Компилируем будущее.</p>
+            <p style="margin-top: 8px;">hello@polycode.studio</p>
+        </footer>
+    </div>
+
+    <script>
+        // ========== ЧИСТЫЙ WebGL (без p5.js) ==========
+        // Это гарантирует, что шейдер покроет ВЕСЬ экран
+        
+        const canvas = document.getElementById('bgCanvas');
+        const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+        
+        if (!gl) {
+            console.error('WebGL не поддерживается');
+        }
+
+        // ---------- ВЕРШИННЫЙ ШЕЙДЕР ----------
+        const vertexShaderSource = `
+            attribute vec2 a_position;
+            void main() {
+                gl_Position = vec4(a_position, 0.0, 1.0);
+            }
+        `;
+
+        // ---------- ФРАГМЕНТНЫЙ ШЕЙДЕР ----------
+        const fragmentShaderSource = `
+            precision highp float;
+            
+            uniform vec2 u_resolution;
+            uniform vec2 u_mouse;
+            uniform float u_time;
+
+            void main() {
+                // 1. Нормализованные координаты (st) от 0 до 1
+                vec2 st = gl_FragCoord.xy / u_resolution.xy;
+                
+                // 2. Коррекция пропорций экрана
+                float aspect = u_resolution.x / u_resolution.y;
+                vec2 uv = st;
+                uv.x *= aspect;
+                
+                // 3. Время для анимации
+                float t = u_time * 0.5;
+                
+                // 4. Волны на основе sin (как в презентации)
+                float wave1 = sin(uv.x * 6.0 + t) * 0.5 + 0.5;
+                float wave2 = sin(uv.y * 5.0 - t * 1.3) * 0.5 + 0.5;
+                float wave3 = sin((uv.x + uv.y) * 4.0 + t * 0.7) * 0.5 + 0.5;
+                
+                // 5. Базовый темный фон
+                vec3 color = vec3(0.02, 0.02, 0.06);
+                
+                // 6. Цвета: Cyan и Purple
+                vec3 cyan = vec3(0.0, 0.95, 1.0);
+                vec3 purple = vec3(0.74, 0.0, 1.0);
+                
+                // 7. Смешивание цветов через mix
+                vec3 waveColor = mix(cyan, purple, wave1);
+                color += waveColor * wave2 * 0.25;
+                color += purple * wave3 * 0.15;
+                
+                // 8. Свечение вокруг курсора (distance + smoothstep)
+                vec2 mouse = u_mouse / u_resolution.xy;
+                mouse.x *= aspect;
+                float dist = distance(uv, mouse);
+                float glow = smoothstep(0.35, 0.0, dist);
+                color += cyan * glow * 0.7;
+                
+                // 9. Пульсирующий круг в центре
+                vec2 center = vec2(0.5 * aspect, 0.5);
+                float cd = distance(uv, center);
+                float pulse = sin(u_time * 1.2) * 0.08 + 0.18;
+                float ring = smoothstep(pulse + 0.02, pulse, cd) 
+                           - smoothstep(pulse, pulse - 0.02, cd);
+                color += purple * ring * 2.0;
+                
+                // 10. Виньетка
+                float vignette = smoothstep(1.4, 0.4, length(st - 0.5));
+                color *= vignette;
+                
+                gl_FragColor = vec4(color, 1.0);
+            }
+        `;
+
+        // ---------- КОМПИЛЯЦИЯ ШЕЙДЕРОВ ----------
+        function createShader(gl, type, source) {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                console.error('Ошибка компиляции шейдера:', gl.getShaderInfoLog(shader));
+                gl.deleteShader(shader);
+                return null;
+            }
+            return shader;
+        }
+
+        const vertexShader = createShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
+        const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fragmentShaderSource);
+
+        // ---------- СОЗДАНИЕ ПРОГРАММЫ ----------
+        const program = gl.createProgram();
+        gl.attachShader(program, vertexShader);
+        gl.attachShader(program, fragmentShader);
+        gl.linkProgram(program);
+
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+            console.error('Ошибка линковки программы:', gl.getProgramInfoLog(program));
+        }
+
+        gl.useProgram(program);
+
+        // ---------- ГЕОМЕТРИЯ (полноэкранный quad) ----------
+        const positions = new Float32Array([
+            -1, -1,
+             1, -1,
+            -1,  1,
+            -1,  1,
+             1, -1,
+             1,  1
+        ]);
+
+        const buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STATIC_DRAW);
+
+        const positionLocation = gl.getAttribLocation(program, 'a_position');
+        gl.enableVertexAttribArray(positionLocation);
+        gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
+
+        // ---------- UNIFORM-ПЕРЕМЕННЫЕ ----------
+        const u_resolution = gl.getUniformLocation(program, 'u_resolution');
+        const u_mouse = gl.getUniformLocation(program, 'u_mouse');
+        const u_time = gl.getUniformLocation(program, 'u_time');
+
+        // ---------- СОСТОЯНИЕ МЫШИ ----------
+        let mouseX = window.innerWidth / 2;
+        let mouseY = window.innerHeight / 2;
+
+        // СЛЕДИМ ЗА МЫШЬЮ В ЛЮБОМ МЕСТЕ ЭКРАНА
+        window.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+
+        // ---------- РЕСАЙЗ КАНВАСА ----------
+        function resize() {
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = window.innerWidth * dpr;
+            canvas.height = window.innerHeight * dpr;
+            canvas.style.width = window.innerWidth + 'px';
+            canvas.style.height = window.innerHeight + 'px';
+            gl.viewport(0, 0, canvas.width, canvas.height);
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        // ---------- ЦИКЛ ОТРИСОВКИ ----------
+        const startTime = performance.now();
+
+        function render() {
+            const currentTime = (performance.now() - startTime) / 1000.0;
+            const dpr = window.devicePixelRatio || 1;
+
+            gl.uniform2f(u_resolution, canvas.width, canvas.height);
+            gl.uniform2f(u_mouse, mouseX * dpr, (window.innerHeight - mouseY) * dpr);
+            gl.uniform1f(u_time, currentTime);
+
+            gl.drawArrays(gl.TRIANGLES, 0, 6);
+            requestAnimationFrame(render);
+        }
+
+        render();
+    </script>
+</body>
+</html>
